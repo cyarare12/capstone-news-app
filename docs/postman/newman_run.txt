@@ -4,108 +4,131 @@ News App API
 
 ❏ 1. Authentication
 ↳ Get token (reader)
-  POST http://127.0.0.1:8000/api/token/ [200 OK, 363B, 186ms]
+  POST http://127.0.0.1:8000/api/token/ [200 OK, 363B, 265ms]
   ✓  200 OK
   ✓  token returned
 
 ↳ Get token (journalist)
-  POST http://127.0.0.1:8000/api/token/ [200 OK, 363B, 206ms]
+  POST http://127.0.0.1:8000/api/token/ [200 OK, 363B, 233ms]
   ✓  200 OK
   ✓  token returned
 
 ↳ Wrong password refused
-  POST http://127.0.0.1:8000/api/token/ [400 Bad Request, 388B, 235ms]
+  POST http://127.0.0.1:8000/api/token/ [400 Bad Request, 388B, 371ms]
   ✓  400 Bad Request
 
 ↳ No credentials refused
-  GET http://127.0.0.1:8000/api/articles/ [401 Unauthorized, 417B, 48ms]
+  GET http://127.0.0.1:8000/api/articles/ [401 Unauthorized, 423B, 49ms]
   ✓  401 Unauthorized
 
 ❏ 2. Articles from my subscriptions
 ↳ Unsubscribe from everything first
-  DELETE http://127.0.0.1:8000/api/publishers/1/subscribe/ [204 No Content, 294B, 50ms]
+  DELETE http://127.0.0.1:8000/api/publishers/1/subscribe/ [204 No Content, 294B, 55ms]
   ✓  204 No Content
 
 ↳ Unfollow journalist first
-  DELETE http://127.0.0.1:8000/api/journalists/3/subscribe/ [204 No Content, 294B, 50ms]
+  DELETE http://127.0.0.1:8000/api/journalists/3/subscribe/ [204 No Content, 294B, 53ms]
   ✓  204 No Content
 
 ↳ No subscriptions: empty feed
-  GET http://127.0.0.1:8000/api/articles/ [200 OK, 317B, 50ms]
+  GET http://127.0.0.1:8000/api/articles/ [200 OK, 323B, 56ms]
   ✓  empty list
 
 ↳ Subscribe to Tech Tribune
-  POST http://127.0.0.1:8000/api/publishers/1/subscribe/ [201 Created, 364B, 51ms]
+  POST http://127.0.0.1:8000/api/publishers/1/subscribe/ [201 Created, 364B, 52ms]
   ✓  201 Created
 
 ↳ Feed has only Tech Tribune, approved
-  GET http://127.0.0.1:8000/api/articles/ [200 OK, 954B, 50ms]
+  GET http://127.0.0.1:8000/api/articles/ [200 OK, 960B, 57ms]
   ✓  not empty
   ✓  all from Tech Tribune
   ✓  all approved
   ✓  all have a publication date
 
 ↳ Follow journalist sam_indie
-  POST http://127.0.0.1:8000/api/journalists/3/subscribe/ [201 Created, 361B, 50ms]
+  POST http://127.0.0.1:8000/api/journalists/3/subscribe/ [201 Created, 361B, 52ms]
   ✓  201 Created
 
 ↳ Feed now includes sam_indie
-  GET http://127.0.0.1:8000/api/articles/ [200 OK, 1.26kB, 49ms]
+  GET http://127.0.0.1:8000/api/articles/ [200 OK, 1.27kB, 54ms]
   ✓  sam_indie present
 
 ↳ Same feed as XML
-  GET http://127.0.0.1:8000/api/articles/ [200 OK, 1.62kB, 59ms]
+  GET http://127.0.0.1:8000/api/articles/ [200 OK, 1.62kB, 12ms]
   ✓  XML content type
   ✓  XML body
 
 ↳ Newsletters from my subscriptions
-  GET http://127.0.0.1:8000/api/newsletters/ [200 OK, 763B, 49ms]
+  GET http://127.0.0.1:8000/api/newsletters/ [200 OK, 769B, 53ms]
   ✓  200 OK
   ✓  from the publisher
   ✓  from sam_indie
 
 ❏ 3. Browsing and access rules
 ↳ Publishers
-  GET http://127.0.0.1:8000/api/publishers/ [200 OK, 406B, 51ms]
+  GET http://127.0.0.1:8000/api/publishers/ [200 OK, 406B, 55ms]
   ✓  200 OK
 
 ↳ A publisher's articles
-  GET http://127.0.0.1:8000/api/publishers/1/articles/ [200 OK, 954B, 52ms]
+  GET http://127.0.0.1:8000/api/publishers/1/articles/ [200 OK, 954B, 55ms]
   ✓  all from Tech Tribune
 
 ↳ Journalists (no emails exposed)
-  GET http://127.0.0.1:8000/api/journalists/ [200 OK, 448B, 49ms]
+  GET http://127.0.0.1:8000/api/journalists/ [200 OK, 448B, 52ms]
   ✓  no email field
 
 ↳ Pending article hidden from reader
-  GET http://127.0.0.1:8000/api/articles/4/ [403 Forbidden, 370B, 50ms]
+  GET http://127.0.0.1:8000/api/articles/4/ [403 Forbidden, 390B, 53ms]
   ✓  403 Forbidden
 
 ↳ Author can see their pending article
-  GET http://127.0.0.1:8000/api/articles/4/ [200 OK, 601B, 47ms]
+  GET http://127.0.0.1:8000/api/articles/4/ [200 OK, 621B, 55ms]
   ✓  200 OK
   ✓  still pending
 
 ↳ Journalists can't subscribe
-  POST http://127.0.0.1:8000/api/publishers/1/subscribe/ [403 Forbidden, 371B, 48ms]
+  POST http://127.0.0.1:8000/api/publishers/1/subscribe/ [403 Forbidden, 371B, 47ms]
   ✓  403 Forbidden
+
+❏ 4. Writing through the API
+↳ Journalist submits an article
+  POST http://127.0.0.1:8000/api/articles/ [201 Created, 533B, 60ms]
+  ✓  201 Created
+  ✓  Waits for approval
+
+↳ Reader can't submit an article
+  POST http://127.0.0.1:8000/api/articles/ [403 Forbidden, 375B, 54ms]
+  ✓  403 Forbidden
+
+↳ Empty title refused
+  POST http://127.0.0.1:8000/api/articles/ [400 Bad Request, 373B, 55ms]
+  ✓  400 Bad Request
+
+↳ Author updates their pending article
+  PATCH http://127.0.0.1:8000/api/articles/6/ [200 OK, 545B, 64ms]
+  ✓  200 OK
+  ✓  Title changed
+
+↳ Author deletes it again
+  DELETE http://127.0.0.1:8000/api/articles/6/ [204 No Content, 311B, 57ms]
+  ✓  204 No Content
 
 ┌─────────────────────────┬───────────────────┬───────────────────┐
 │                         │          executed │            failed │
 ├─────────────────────────┼───────────────────┼───────────────────┤
 │              iterations │                 1 │                 0 │
 ├─────────────────────────┼───────────────────┼───────────────────┤
-│                requests │                19 │                 0 │
+│                requests │                24 │                 0 │
 ├─────────────────────────┼───────────────────┼───────────────────┤
-│            test-scripts │                19 │                 0 │
+│            test-scripts │                24 │                 0 │
 ├─────────────────────────┼───────────────────┼───────────────────┤
 │      prerequest-scripts │                 0 │                 0 │
 ├─────────────────────────┼───────────────────┼───────────────────┤
-│              assertions │                28 │                 0 │
+│              assertions │                35 │                 0 │
 ├─────────────────────────┴───────────────────┴───────────────────┤
-│ total run duration: 1724ms                                      │
+│ total run duration: 2.4s                                        │
 ├─────────────────────────────────────────────────────────────────┤
-│ total data received: 4.86kB (approx)                            │
+│ total data received: 5.36kB (approx)                            │
 ├─────────────────────────────────────────────────────────────────┤
-│ average response time: 75ms [min: 47ms, max: 235ms, s.d.: 58ms] │
+│ average response time: 82ms [min: 12ms, max: 371ms, s.d.: 81ms] │
 └─────────────────────────────────────────────────────────────────┘

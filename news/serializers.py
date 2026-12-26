@@ -1,11 +1,40 @@
 """Serializers that convert news models to and from JSON or XML."""
 
+from django.db.models import Q
 from rest_framework import serializers
 
 from news.models import Article, CustomUser, Newsletter, Publisher
 
 
-class ArticleSerializer(serializers.ModelSerializer):
+class PublisherChoiceMixin:
+    """Check the publisher a client sends when it writes content."""
+
+    def validate_publisher(self, publisher):
+        """
+        Accept only a publisher that the author writes for.
+
+        Leaving it empty means independent work. The item's current
+        publisher is always accepted, so an update can send it back.
+        """
+        if publisher is None:
+            return None
+        if self.instance is not None:
+            author = self.instance.author
+            current = Q(pk=self.instance.publisher_id)
+        else:
+            author = self.context['request'].user
+            current = Q(pk=None)
+        allowed = Publisher.objects.filter(
+            Q(journalists=author) | current, pk=publisher.pk
+        )
+        if not allowed.exists():
+            raise serializers.ValidationError(
+                'The author does not write for this publisher.'
+            )
+        return publisher
+
+
+class ArticleSerializer(PublisherChoiceMixin, serializers.ModelSerializer):
     """
     Serializer for Article model to convert to/from JSON or XML.
 
@@ -38,7 +67,7 @@ class ArticleSerializer(serializers.ModelSerializer):
         read_only_fields = ['author', 'approved', 'published_date']
 
 
-class NewsletterSerializer(serializers.ModelSerializer):
+class NewsletterSerializer(PublisherChoiceMixin, serializers.ModelSerializer):
     """Serializer for Newsletter model."""
 
     author_username = serializers.CharField(

@@ -17,6 +17,7 @@
 | F9 | Email a new newsletter to every subscriber of its publisher or journalist |
 | F10 | Let editors create publishers and assign several editors and journalists to each |
 | F11 | Offer a REST API that returns articles based on the API client's subscriptions, as JSON or XML |
+| F12 | Let journalists submit articles and newsletters through the API, as JSON or XML |
 
 ### Non-functional requirements
 
@@ -56,7 +57,8 @@ publisher without an editor is open to every editor, so nothing gets stuck.
 
 **Role versus group:** the role is one field on the user and says what kind of
 user this is. The group holds the Django permissions. Saving a user puts them in
-the group that matches their role, so the two can't drift apart.
+the group that matches their role, so the two stay in step. Editor pages accept
+either the Editor role or membership of the Editor group.
 
 ## 3. Database design
 
@@ -195,8 +197,11 @@ Clients log in with a token, HTTP Basic or the browser session.
 |---|---|---|
 | POST | `/api/token/` | A login token |
 | GET | `/api/articles/` | Approved articles from the client's subscriptions |
+| POST | `/api/articles/` | The new article, waiting for approval (journalists only) |
 | GET | `/api/articles/<id>/` | One article; pending ones only for their author and editors |
+| PUT, PATCH, DELETE | `/api/articles/<id>/` | The updated article, or nothing after deleting; same rules as the website |
 | GET | `/api/newsletters/` | Newsletters from the client's subscriptions |
+| POST | `/api/newsletters/` | The new newsletter (journalists only) |
 | GET | `/api/publishers/`, `/api/publishers/<id>/articles/` | Publishers; one publisher's approved articles |
 | GET | `/api/journalists/`, `/api/journalists/<id>/articles/` | Journalists; one journalist's approved articles |
 | POST, DELETE | `/api/publishers/<id>/subscribe/`, `/api/journalists/<id>/subscribe/` | Subscribe or unsubscribe (readers only) |

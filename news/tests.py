@@ -1217,3 +1217,127 @@ class NewsletterDeliveryTestCase(NewsDataMixin, TransactionTestCase):
             response = self.publish()
         self.assertContains(response, 'Subscribers emailed: 0.')
         self.assertContains(response, 'Emails that could not be sent: 1.')
+
+
+class EditorGroupTestCase(NewsDataMixin, TestCase):
+    """Editors are recognised by their role or by the Editor group."""
+
+    def test_editor_group_member_can_approve(self):
+        """Someone given only the Editor group can review and approve."""
+        url = reverse('approve_article', args=[self.pending.id])
+        self.publisher.editors.clear()
+        self.client.force_login(self.other_reader)
+        self.assertEqual(self.client.post(url).status_code, 403)
+        self.other_reader.groups.add(Group.objects.get(name='Editor'))
+        self.assertContains(
+            self.client.get(reverse('article_list')), 'Pending story'
+        )
+        self.client.post(url)
+        self.pending.refresh_from_db()
+        self.assertTrue(self.pending.approved)
+
+
+class ApiWriteTestCase(NewsDataMixin, APITestCase):
+    """Clients can send articles and newsletters, not only read them."""
+
+    def client_for(self, user):
+        """Return an API client logged in as ``user``."""
+        client = APIClient()
+        client.force_authenticate(user)
+        return client
+
+    def test_journalist_submits_article_as_json(self):
+        """The article is pending and credited to the sender."""
+        response = self.client_for(self.journalist).post(
+            reverse('api_articles'),
+            {
+                'title': 'Sent by API',
+                'content': 'Body',
+                'publisher': self.publisher.id,
+                'approved': True,
+                'author': self.other_journalist.id,
+            },
+            format='json',
+        )
+        self.assertEqual(response.status_code, 201)
+        article = Article.objects.get(title='Sent by API')
+        self.assertFalse(article.approved)
+        self.assertEqual(article.author, self.journalist)
+        self.assertEqual(article.publisher, self.publisher)
+
+    def test_journalist_submits_article_as_xml(self):
+        """XML is turned into an article too."""
+        response = self.client_for(self.journalist).post(
+            reverse('api_articles'),
+            '<root><title>Sent as XML</title><content>Body</content></root>',
+            content_type='application/xml',
+        )
+        self.assertEqual(response.status_code, 201)
+        article = Article.objects.get(title='Sent as XML')
+        self.assertIsNone(article.publisher)
+
+    def test_invalid_articles_refused(self):
+        """Missing text or someone else's publisher gives 400."""
+        client = self.client_for(self.other_journalist)
+        for data, field in (
+            ({'title': '', 'content': 'Body'}, 'title'),
+            (
+                {
+                    'title': 'T',
+                    'content': 'Body',
+                    'publisher': self.publisher.id,
+                },
+                'publisher',
+            ),
+        ):
+            with self.subTest(field=field):
+                response = client.post(
+                    reverse('api_articles'), data, format='json'
+                )
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(field, response.data)
+
+    def test_only_journalists_create(self):
+        """Readers and editors get 403, and visitors 401."""
+        data = {'title': 'T', 'content': 'Body'}
+        for name in ('api_articles', 'api_newsletters'):
+            for user in (self.reader, self.editor):
+                response = self.client_for(user).post(
+                    reverse(name), data, format='json'
+                )
+                self.assertEqual(response.status_code, 403)
+            self.assertEqual(
+                APIClient().post(reverse(name), data).status_code, 401
+            )
+
+    def test_update_and_delete_follow_website_rules(self):
+        """Authors change pending work, and editors what they oversee."""
+        pending = reverse('api_article_detail', args=[self.pending.id])
+        live = reverse('api_article_detail', args=[self.live.id])
+        change = {'title': 'Changed'}
+        author = self.client_for(self.journalist)
+        editor = self.client_for(self.editor)
+        reader = self.client_for(self.reader)
+        for client, url, expected in (
+            (author, pending, 200),
+            (author, live, 403),
+            (editor, live, 200),
+            (reader, live, 403),
+        ):
+            response = client.patch(url, change, format='json')
+            self.assertEqual(response.status_code, expected)
+        self.assertEqual(reader.delete(live).status_code, 403)
+        self.assertEqual(author.delete(pending).status_code, 204)
+        self.assertFalse(Article.objects.filter(pk=self.pending.pk).exists())
+
+    def test_journalist_publishes_newsletter(self):
+        """A newsletter sent to the API reaches subscribers by email."""
+        self.reader.subscribed_journalists.add(self.journalist)
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client_for(self.journalist).post(
+                reverse('api_newsletters'),
+                {'title': 'Weekly', 'content': 'Body'},
+                format='json',
+            )
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(mail.outbox[0].to, [self.reader.email])

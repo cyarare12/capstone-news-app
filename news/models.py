@@ -65,8 +65,15 @@ class CustomUser(AbstractUser):
 
     @property
     def is_editor(self):
-        """Return True if the user's role is editor."""
-        return self.role == 'editor'
+        """
+        Return True for the Editor role, or for members of the Editor group.
+
+        Saving a user keeps the two in step, but a group can also be given
+        to someone directly.
+        """
+        return (
+            self.role == 'editor' or self.groups.filter(name='Editor').exists()
+        )
 
     def save(self, *args, **kwargs):
         """
@@ -103,7 +110,7 @@ class CustomUser(AbstractUser):
             self.independent_newsletters.clear()
             self.publisher_journalists.clear()
             self.journalist_subscribers.clear()
-        if not self.is_editor:
+        if self.role != 'editor':
             self.publisher_editors.clear()
 
 

@@ -22,7 +22,7 @@ The database is **MariaDB**.
 | Editors | Create publishers and assign their editors and journalists; review queue of pending articles; approve, edit and delete; manage newsletters |
 | Approval | Django signals email each subscriber and post the article to X with `requests` (OAuth 1.0a), once, when the article becomes approved |
 | REST API | Token, session or Basic login; JSON or XML; subscription feed, article detail, publishers, journalists, newsletters, subscribe and unsubscribe |
-| Quality | 75 unit tests on MariaDB; a Postman collection (28 assertions); PEP 8 (`flake8`) and PEP 257 (`pydocstyle`) clean |
+| Quality | 82 unit tests on MariaDB; a Postman collection (35 assertions); PEP 8 (`flake8`) and PEP 257 (`pydocstyle`) clean |
 
 ## Prerequisites
 
@@ -201,8 +201,11 @@ Then send it with each request as `Authorization: Token <token>`. A request with
 |---|---|---|
 | POST | `/api/token/` | Exchange username and password for a token |
 | GET | `/api/articles/` | **Approved articles from the reader's subscribed publishers and journalists** |
+| POST | `/api/articles/` | Submit an article for approval (journalists only) |
 | GET | `/api/articles/<id>/` | One article (pending articles are only shown to their author and to editors) |
+| PUT / PATCH / DELETE | `/api/articles/<id>/` | Update or delete an article, with the same rules as the website |
 | GET | `/api/newsletters/` | Newsletters from the reader's subscribed publishers and journalists |
+| POST | `/api/newsletters/` | Publish a newsletter (journalists only) |
 | GET | `/api/publishers/` | All publishers |
 | GET | `/api/publishers/<id>/articles/` | A publisher's approved articles |
 | POST / DELETE | `/api/publishers/<id>/subscribe/` | Subscribe or unsubscribe (readers only) |
@@ -236,7 +239,7 @@ This creates a publisher, some articles, two newsletters and these accounts, all
 python manage.py test news
 ```
 
-The 75 tests run on MariaDB. They cover:
+The 82 tests run on MariaDB. They cover:
 * models and groups
 * registration and password reset
 * access control for every role
@@ -245,10 +248,11 @@ The 75 tests run on MariaDB. They cover:
 * email and X failures, and what the editor is told
 * the approval signals, with `requests.post` mocked so nothing reaches X
 * the API as a third-party client: tokens, the subscription feed, XML, subscribe and unsubscribe
+* sending articles and newsletters to the API as JSON or XML, and who may do so
 
 ### Postman
 
-Import `docs/postman/News_App_API.postman_collection.json` into Postman. Run `seed_demo`, start the server, then run the collection with the **Collection Runner**. The last run passed all 28 assertions across 19 requests; the output is in `docs/postman/newman_run.txt`.
+Import `docs/postman/News_App_API.postman_collection.json` into Postman. Run `seed_demo`, start the server, then run the collection with the **Collection Runner**. The last run passed all 35 assertions across 24 requests; the output is in `docs/postman/newman_run.txt`.
 
 ![Postman run](docs/postman/postman_run.png)
 

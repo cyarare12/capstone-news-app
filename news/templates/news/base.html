@@ -25,7 +25,7 @@
         <div class="collapse navbar-collapse" id="mainNav">
             {% if user.is_authenticated %}
             <ul class="navbar-nav me-auto">
-                <li class="nav-item"><a class="nav-link" href="{% url 'article_list' %}">{% if user.role == 'editor' %}Review queue{% else %}Articles{% endif %}</a></li>
+                <li class="nav-item"><a class="nav-link" href="{% url 'article_list' %}">{% if user.is_editor %}Review queue{% else %}Articles{% endif %}</a></li>
                 {% if user.role == 'reader' %}
                     <li class="nav-item"><a class="nav-link" href="{% url 'feed' %}">My feed</a></li>
                 {% endif %}

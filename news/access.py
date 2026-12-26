@@ -22,8 +22,8 @@ from .models import Publisher
 
 
 def is_editor(user):
-    """Return True for editors and superusers."""
-    return user.is_superuser or getattr(user, 'role', None) == 'editor'
+    """Return True for editors (by role or group) and superusers."""
+    return user.is_superuser or getattr(user, 'is_editor', False)
 
 
 def overseen_publishers(user):
@@ -137,9 +137,10 @@ def role_required(*roles):
         @wraps(view_func)
         def wrapper(request, *args, **kwargs):
             """Run the view only if the user's role is allowed."""
-            if request.user.role not in roles and not (
-                request.user.is_superuser
-            ):
+            allowed = request.user.role in roles or (
+                'editor' in roles and is_editor(request.user)
+            )
+            if not allowed and not request.user.is_superuser:
                 messages.error(
                     request, "Your account's role can't use that page."
                 )

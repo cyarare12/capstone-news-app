@@ -8,11 +8,11 @@
     </div>
     <form method="get" class="d-flex gap-2" role="search">
         <input type="search" name="q" value="{{ query }}" class="form-control form-control-sm" placeholder="Search titles" aria-label="Search titles">
-        {% if user.role == 'editor' %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+        {% if user.is_editor %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
         <button class="btn btn-sm btn-outline-dark" type="submit">Search</button>
     </form>
 </div>
-{% if user.role == 'editor' %}
+{% if user.is_editor %}
     <ul class="nav nav-tabs mb-3">
         <li class="nav-item"><a class="nav-link {% if status == 'pending' %}active{% endif %}" href="{% url 'article_list' %}">Awaiting approval</a></li>
         <li class="nav-item"><a class="nav-link {% if status == 'approved' %}active{% endif %}" href="{% url 'article_list' %}?status=approved">Approved</a></li>
@@ -28,7 +28,7 @@
 {% for article in articles %}
     {% include "news/_article_card.html" %}
 {% empty %}
-    <p class="text-muted">{% if user.role == 'editor' and status == 'pending' %}No articles are waiting for approval. To receive articles from journalists, <a href="{% url 'publisher_list' %}">create a publisher and assign them to it</a>.{% else %}No articles to show.{% endif %}</p>
+    <p class="text-muted">{% if user.is_editor and status == 'pending' %}No articles are waiting for approval. To receive articles from journalists, <a href="{% url 'publisher_list' %}">create a publisher and assign them to it</a>.{% else %}No articles to show.{% endif %}</p>
 {% endfor %}
 {% include "news/_pagination.html" with page=articles %}
 {% endblock %}

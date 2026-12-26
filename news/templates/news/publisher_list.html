@@ -3,7 +3,7 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="h3 m-0">Publishers</h1>
-    {% if user.role == 'editor' %}<a class="btn btn-sm btn-dark" href="{% url 'create_publisher' %}">Create Publisher</a>{% endif %}
+    {% if user.is_editor %}<a class="btn btn-sm btn-dark" href="{% url 'create_publisher' %}">Create Publisher</a>{% endif %}
 </div>
 <div class="row g-3">
     {% for publisher in publishers %}
@@ -21,7 +21,7 @@
         </div></div>
     </div>
     {% empty %}
-    <p class="text-muted">No publishers yet.{% if user.role == 'editor' %} Create one and assign its journalists so they can write for it.{% endif %}</p>
+    <p class="text-muted">No publishers yet.{% if user.is_editor %} Create one and assign its journalists so they can write for it.{% endif %}</p>
     {% endfor %}
 </div>
 {% endblock %}
