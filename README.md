@@ -22,7 +22,7 @@ The database is **MariaDB**.
 | Editors | Create publishers and assign their editors and journalists; review queue of pending articles; approve, edit and delete; manage newsletters |
 | Approval | Django signals email each subscriber and post the article to X with `requests` (OAuth 1.0a), once, when the article becomes approved |
 | REST API | Token, session or Basic login; JSON or XML; subscription feed, article detail, publishers, journalists, newsletters, subscribe and unsubscribe |
-| Quality | 69 unit tests on MariaDB; a Postman collection (28 assertions); PEP 8 (`flake8`) and PEP 257 (`pydocstyle`) clean |
+| Quality | 75 unit tests on MariaDB; a Postman collection (28 assertions); PEP 8 (`flake8`) and PEP 257 (`pydocstyle`) clean |
 
 ## Prerequisites
 
@@ -171,7 +171,7 @@ Approval is handled with **Django signals** (`news/signals.py`):
    * emails every reader subscribed to the article's publisher or journalist, one private email each (`news/notifications.py`)
    * posts the article to X with `requests.post` to `https://api.x.com/2/tweets`, signed with OAuth 1.0a (`news/x_client.py`)
 
-Editing an article that's already approved never sends it again. If email or X fails, the error is logged, the editor is told and the approval stands. New newsletters are also emailed to the subscribers of their journalist and publisher.
+Editing an article that's already approved never sends it again. If email or X fails, the error is logged, the editor is told and the approval stands. New newsletters are also emailed to the subscribers of their journalist and publisher, and the journalist is told how many emails were sent. Restoring a backup with `loaddata` never emails or posts anything.
 
 Posts are shortened using X's own way of counting, where emoji, `…` and Chinese characters count as 2 and links as 23.
 
@@ -195,7 +195,7 @@ Get a token:
 curl -X POST http://127.0.0.1:8000/api/token/ -d "username=reader_rita&password=NewsApp#2026"
 ```
 
-Then send it with each request as `Authorization: Token <token>`. Responses are JSON by default; send `Accept: application/xml` or add `?format=xml` for XML.
+Then send it with each request as `Authorization: Token <token>`. A request without a login gets **401**; a logged-in user who isn't allowed to do something gets **403**. Responses are JSON by default; send `Accept: application/xml` or add `?format=xml` for XML.
 
 | Method | Endpoint | Description |
 |---|---|---|
@@ -236,7 +236,7 @@ This creates a publisher, some articles, two newsletters and these accounts, all
 python manage.py test news
 ```
 
-The 69 tests run on MariaDB. They cover:
+The 75 tests run on MariaDB. They cover:
 * models and groups
 * registration and password reset
 * access control for every role

@@ -214,9 +214,10 @@ REST_FRAMEWORK = {
         'rest_framework_xml.parsers.XMLParser',
         'rest_framework.parsers.FormParser',
     ),
+    # Token comes first so that a request without a login gets 401, not 403.
     'DEFAULT_AUTHENTICATION_CLASSES': (
-        'rest_framework.authentication.SessionAuthentication',
         'rest_framework.authentication.TokenAuthentication',
+        'rest_framework.authentication.SessionAuthentication',
         'rest_framework.authentication.BasicAuthentication',
     ),
     'DEFAULT_PERMISSION_CLASSES': (
